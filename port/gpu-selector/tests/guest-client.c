@@ -58,10 +58,23 @@ static int query(char op,const char *file,int expect,int state,const char *activ
     close(s);
     dprintf(logfd,"<5>P2_GPUTEST %s %c %s",step,op,reply);
     if(!strstr(reply,expect?"\"ok\":true":"\"ok\":false"))fail("unexpected response");
-    char *p=strstr(reply,"\"state\":");if(expect && (!p||atoi(p+8)!=state))fail("unexpected state");
+    char *p=strstr(reply,"\"state\":");if(expect && (!p || (state >= 0 && atoi(p+8)!=state)))fail("unexpected state");
     if(active && !strstr(reply,active))fail("unexpected active profile");
-    return 0;
+    return p ? atoi(p+8) : -1;
 }
+
+static void trigger_boot_completed(void) {
+    pid_t pid = fork();
+    if (pid < 0) fail("fork boot completion");
+    if (pid == 0) {
+        execl("/system/bin/setprop", "setprop", "sys.boot_completed", "1", (char *)NULL);
+        _exit(3);
+    }
+    int status;
+    if (waitpid(pid, &status, 0) < 0 || !WIFEXITED(status) || WEXITSTATUS(status))
+        fail("set boot completion property");
+}
+
 static void marker(const char *wanted,const char *next){
     char value[64]={0};const char *path="/data/.gpu-selector-fixture";
     if(wanted){int fd=open(path,O_RDONLY);if(fd<0||read(fd,value,sizeof(value)-1)<0||strcmp(value,wanted))fail("userdata continuity");close(fd);}
@@ -75,7 +88,7 @@ int main(void){
     /* class_start core follows post-fs-data on this Android version. */
     for(int i=0; i<600 && access("/dev/socket/pixel2_gpu",F_OK)!=0; ++i) usleep(200000);
     if(access("/dev/socket/pixel2_gpu",F_OK)!=0)fail("service socket creation");
-    if (!strcmp(step,"preloaded") || !strcmp(step,"unconfirmed")) {
+    if (!strcmp(step,"preloaded") || !strcmp(step,"unconfirmed") || !strcmp(step,"factory-confirmed")) {
         check_handheld_defaults();
         struct stat apk, wall;
         const char *home = "/oem/app/AT4K/AT4K.apk";
@@ -88,7 +101,10 @@ int main(void){
     }
     if(!strcmp(step,"seed") || !strcmp(step,"preloaded"))marker(NULL,"from-mesa");
     else if(!strcmp(step,"unconfirmed"))marker("from-mesa","from-mali");
-    else marker("from-mali",NULL);
+    else if (!strcmp(step, "factory-confirmed")) marker(NULL, "from-mali");
+    else if (strcmp(step, "factory-forced")) marker("from-mali",NULL);
+    if (!strcmp(step, "factory-confirmed") || !strcmp(step, "factory-fallback"))
+        trigger_boot_completed();
     if(!strcmp(step,"persistent")){
         pid_t pid=fork();if(pid==0){execl("/system/bin/pixel2-gpu","pixel2-gpu","complete",(char*)NULL);_exit(3);}
         int status;if(waitpid(pid,&status,0)<0||!WIFEXITED(status)||WEXITSTATUS(status))fail("boot completion callback");
@@ -101,6 +117,22 @@ int main(void){
     if(!strcmp(step,"seed")){
         query('S',NULL,1,32,"\"mesa\"");query('I',"/mnt/p2gpu/bad",0,-1,NULL);query('S',NULL,1,32,"\"mesa\"");
         query('I',"/mnt/p2gpu/driver.zip",1,33,"\"mesa\"");query('T',NULL,1,34,"\"mesa\"");
+    }else if(!strcmp(step,"factory-forced")){
+        query('S',NULL,1,35,"\"forced\"");
+    }else if(!strcmp(step,"factory-confirmed")){
+        /* The release init action handles sys.boot_completed asynchronously. */
+        for (int attempt = 0; ; ++attempt) {
+            int state = query('S', NULL, 1, -1, "\"kept\"");
+            if (state == 35) break;
+            if (state != 37 || attempt >= 99) fail("factory boot was not acknowledged");
+            usleep(100000);
+        }
+    }else if(!strcmp(step,"factory-interrupted")){
+        query('S',NULL,1,37,"\"kept\"");
+    }else if(!strcmp(step,"factory-fallback")){
+        query('S',NULL,1,37,"\"mesa\"");
+    }else if(!strcmp(step,"factory-restore")){
+        query('S',NULL,1,37,"\"mesa\"");query('M',NULL,1,33,"\"mesa\"");
     }else if(!strcmp(step,"preloaded")){
         query('S',NULL,1,33,"\"mesa\"");query('T',NULL,1,34,"\"mesa\"");
     }else if(!strcmp(step,"unconfirmed")){

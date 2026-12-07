@@ -51,7 +51,20 @@ def test():
             s=bytearray(block(0x22));s[pos]^=1
             with img.open("r+b") as f:f.seek(SECTOR);f.write(s)
             assert select(img)=="mesa"
-        print("13 boot-script cases passed")
+        with img.open("r+b") as f:
+            f.seek(SECTOR)
+            f.write(block(0x23))
+        for flags, mode, expected in [
+            (dict(forced=True), "forced", 0x23),
+            ({}, "kept", 0x25),
+            ({}, "mesa", 0x25),
+            ({}, "mesa", 0x25),
+        ]:
+            assert select(img, **flags) == mode
+            with img.open("rb") as f:
+                f.seek(SECTOR)
+                assert f.read(512) == block(expected)
+        print("13 boot-script cases and the default-Mali interruption sequence passed")
 if __name__=="__main__":
     if len(sys.argv)==2:print(select(sys.argv[1]))
     else:test()

@@ -3,8 +3,70 @@ package card
 
 import (
 	"bytes"
+	"os"
 	"testing"
+
+	"pixel2/gpu/profile"
+	"pixel2/gpu/slot"
 )
+
+func TestPersonalImageFirstBoot(t *testing.T) {
+	selection := firstBootSelection()
+	if selection.offset != 319488*512+8192 {
+		t.Fatalf("unexpected driver selection offset %d", selection.offset)
+	}
+	// Exercise the production converter on the control sector alone.
+	selection.offset = 0
+	var got bytes.Buffer
+	factory := slot.Sector(slot.Blank)
+	if err := convert(bytes.NewReader(factory), &got, int64(len(factory)), []change{selection}); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got.Bytes(), slot.Sector(slot.Kept)) {
+		t.Fatal("a freshly prepared personal image must boot Mali with automatic fallback")
+	}
+}
+
+// With local inputs, check the actual patch list used by Prepare.
+func TestReferenceImageDriverSelection(t *testing.T) {
+	packPath, apkPath := os.Getenv("PIXEL2_MALI_ZIP"), os.Getenv("PIXEL2_AT4K_APK")
+	if packPath == "" || apkPath == "" {
+		t.Skip("set PIXEL2_MALI_ZIP and PIXEL2_AT4K_APK to locally verified inputs")
+	}
+	pack, err := os.Open(packPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pack.Close()
+	info, err := pack.Stat()
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := profile.FromFile(pack, info.Size())
+	if err != nil {
+		t.Fatal(err)
+	}
+	apk, err := os.ReadFile(apkPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	patches, err := changes(source, apk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, p := range patches {
+		if p.offset == control {
+			count++
+			if !bytes.Equal(p.before, slot.Sector(slot.Blank)) || !bytes.Equal(p.after, slot.Sector(slot.Kept)) {
+				t.Fatal("expected the personal image to replace the blank sector with Mali selected")
+			}
+		}
+	}
+	if count != 1 {
+		t.Fatalf("found %d driver-selection patches, want 1", count)
+	}
+}
 
 func TestOnlyDeclaredBytesChange(t *testing.T) {
 	in := []byte{1, 2, 0, 0, 5, 6, 7, 8}

@@ -15,16 +15,16 @@
     {
       "name": "GammaOS · GKD Pixel 2",
       "description": "Android 12 · Mesa/Panfrost · Trebuchet",
-      "icon": "https://raw.githubusercontent.com/JackyChenXY/gkd-pixel2-gammaos/v0.3.2/docs/images/pixel2-boot.png",
-      "url": "https://github.com/JackyChenXY/gkd-pixel2-gammaos/releases/download/v0.3.2/GKD-Pixel2-GammaOS.img.gz",
+      "icon": "https://raw.githubusercontent.com/JackyChenXY/gkd-pixel2-gammaos/v0.3.3/docs/images/pixel2-boot.png",
+      "url": "https://github.com/JackyChenXY/gkd-pixel2-gammaos/releases/download/v0.3.3/GKD-Pixel2-GammaOS.img.gz",
       "extract_size": 7516192768,
       "extract_sha256": "ec61a458333779226e29b43154054315103ed7d7404214929442fcf2ec1d080c",
       "image_download_size": 695869673,
-      "release_date": "2026-11-26",
+      "release_date": "2026-12-08",
       "devices": [
         "gkd-pixel2"
       ],
-      "website": "https://github.com/JackyChenXY/gkd-pixel2-gammaos/releases/tag/v0.3.2"
+      "website": "https://github.com/JackyChenXY/gkd-pixel2-gammaos/releases/tag/v0.3.3"
     }
   ]
 }

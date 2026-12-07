@@ -36,8 +36,9 @@ func Current() Release {
 	return r
 }
 
+const Version = "0.3.3"
 const ImageName = "GKD-Pixel2-GammaOS.img.gz"
-const PersonalName = "GKD-Pixel2-GammaOS-AT4K-Mali.img"
+const PersonalName = "GKD-Pixel2-GammaOS-AT4K-Mali-v" + Version + ".img"
 const control = 319488*512 + slot.Offset
 const vendor = 641024 * 512
 
@@ -46,8 +47,14 @@ type change struct {
 	before, after []byte
 }
 
+// The bootloader consumes Kept before entering Mali. Android restores it only
+// after boot completes, so a failed first boot falls back to Mesa at next power-on.
+func firstBootSelection() change {
+	return change{control, slot.Sector(slot.Blank), slot.Sector(slot.Kept)}
+}
+
 func changes(source profile.Source, apk []byte) ([]change, error) {
-	out := []change{{control, slot.Sector(slot.Blank), slot.Sector(slot.Ready)}}
+	out := []change{firstBootSelection()}
 	for _, component := range profile.Board.Files {
 		data, err := source(component)
 		if err != nil {

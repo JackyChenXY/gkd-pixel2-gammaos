@@ -9,6 +9,14 @@
 | 额外交换空间 | 实机开启后重启，`/proc/swaps` 同时报告 489,736 KiB ZRAM 和 2,097,148 KiB TF 卡交换空间 |
 | 关闭交换空间 | 虚拟机验证关闭并重启后释放文件空间，以及开启时正常卸载数据分区 |
 
+## v0.3.3 双驱动整卡默认 Mali
+
+v0.3.3 调整 Windows 助手生成的个人镜像的启动状态。公共基础镜像、两种内核、GPU 库和 Android 系统分区沿用 v0.3.2。双驱动整卡为 7,516,192,768 字节，SHA-256 为 `dfc293450ac55ef8cad937c6266560ca9ecff9f75c2115ec8d5c3c28a8b1aa49`。
+
+在 Windows 离线运行发行用的 `Pixel2-Setup.exe` 生成整卡，完整校验 `misc` 启动标记和镜像散列。ARM 虚拟卡的测试步骤覆盖首次使用 Mali、收到启动完成通知后再次使用 Mali、启动中断后连续回退 Mesa，以及 `MESA.TXT` 强制恢复。[复现虚拟卡测试](../port/gpu-selector/README.md)
+
+全新刷卡后，在已授权 USB 调试的掌机上可运行 `python3 port/gpu-selector/tests/check-device-slot.py --expect kept`。它会同时检查 Android 启动完成、Mali 保留状态、只读驱动分区挂载和 SurfaceFlinger 报告的实际渲染器。掌机上已有的 Arm Mali-G31 实测和偶发冷启动黑屏记录见下方 v0.3.2 一节。
+
 ## 模拟器实测
 
 2026 年 11 月 26 日，在同一台 GKD Pixel 2 上使用 v0.3.2 双驱动镜像测试。系统的 2 GiB TF 交换区已开启，zRAM 和 TF 卡的实际优先级均为 100。[模拟器推荐设置](components.md#模拟器推荐设置)

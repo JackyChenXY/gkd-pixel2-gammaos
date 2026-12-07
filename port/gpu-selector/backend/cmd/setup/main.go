@@ -75,7 +75,7 @@ func newImage(ctx context.Context, base, pack, at4k, temp, dest string) error {
 	if base != "" {
 		input, err = os.Open(base)
 	} else {
-		say("正在准备包含 AT4K、H700 壁纸和双驱动的镜像。")
+		say("正在准备含 AT4K 和 H700 壁纸的双驱动镜像，首次开机使用 Arm Mali。")
 		input, err = online.OpenFirmware(ctx, r.GzipSize)
 	}
 	if err != nil {
@@ -155,10 +155,10 @@ func manifest(image string, r card.Release) (string, error) {
 	}()
 	name := "GammaOS · GKD Pixel 2"
 	entry := map[string]any{
-		"name": name, "description": "AT4K · Mesa + Mali · Android 12",
-		"icon":         "https://raw.githubusercontent.com/JackyChenXY/gkd-pixel2-gammaos/v0.3.2/docs/images/pixel2-boot.png",
-		"website":      "https://github.com/JackyChenXY/gkd-pixel2-gammaos/releases/tag/v0.3.2",
-		"release_date": "2026-11-26", "url": imageURL(image),
+		"name": name, "description": "AT4K · 首次启动 Arm Mali · 可切换 Mesa · Android 12",
+		"icon":         "https://raw.githubusercontent.com/JackyChenXY/gkd-pixel2-gammaos/v" + card.Version + "/docs/images/pixel2-boot.png",
+		"website":      "https://github.com/JackyChenXY/gkd-pixel2-gammaos/releases/tag/v" + card.Version,
+		"release_date": "2026-12-08", "url": imageURL(image),
 		"extract_size": r.Size, "extract_sha256": r.MaliSHA256, "image_download_size": r.Size,
 		"devices": []string{"gkd-pixel2"},
 	}
@@ -182,7 +182,7 @@ func beside(dir, name string) (string, error) {
 	return p, err
 }
 func run() error {
-	output := flag.String("out-dir", "", "输出文件夹，默认与安装助手同目录")
+	output := flag.String("out-dir", "", "输出文件夹，默认与安装助手同目录；镜像文件名包含版本号")
 	base := flag.String("base", "", "从本地读取本版公开 .img.gz")
 	pack := flag.String("pack", "", "从本地读取匹配的驱动 ZIP")
 	at4k := flag.String("at4k", "", "从本地读取 H700 AT4K 1.2 APK")
@@ -247,6 +247,7 @@ func run() error {
 		}
 	}
 	fmt.Println("AT4K 双驱动镜像校验通过", image)
+	fmt.Println("首次开机使用 Arm Mali。若持续黑屏，请完全关机，拔掉 USB，约 10 秒后再开机以回退 Mesa。")
 	if *prepare {
 		return nil
 	}

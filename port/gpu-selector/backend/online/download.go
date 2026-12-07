@@ -45,7 +45,7 @@ var driver = upstream("Mali-G31 主库", "rockchip-android-vendor-rockchip-commo
 var supportDigest string
 
 var support = asset{label: "开源配套文件", digest: strings.TrimSpace(supportDigest), size: 1232951,
-	urls: []string{"https://github.com/JackyChenXY/gkd-pixel2-gammaos/releases/download/v0.3.0/Pixel2-Mali-Support.zip"}}
+	urls: []string{releaseURL + "Pixel2-Mali-Support.zip"}}
 
 func matches(data []byte, size int64, digest string) bool {
 	sum := sha256.Sum256(data)

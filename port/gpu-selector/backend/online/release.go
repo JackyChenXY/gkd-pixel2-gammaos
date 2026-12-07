@@ -7,9 +7,12 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	"pixel2/gpu/card"
 )
 
-const firmwareURL = "https://github.com/JackyChenXY/gkd-pixel2-gammaos/releases/download/v0.3.2/GKD-Pixel2-GammaOS.img.gz"
+const releaseURL = "https://github.com/JackyChenXY/gkd-pixel2-gammaos/releases/download/v" + card.Version + "/"
+const firmwareURL = releaseURL + card.ImageName
 
 func OpenFirmware(ctx context.Context, size int64) (io.ReadCloser, error) {
 	c := webClient()
@@ -18,7 +21,7 @@ func OpenFirmware(ctx context.Context, size int64) (io.ReadCloser, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "GKD-Pixel2-Setup/0.3.2")
+	req.Header.Set("User-Agent", "GKD-Pixel2-Setup/"+card.Version)
 	req.Header.Set("Accept-Encoding", "identity")
 	resp, err := c.Do(req)
 	if err != nil {

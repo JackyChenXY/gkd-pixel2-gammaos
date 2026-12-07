@@ -51,3 +51,7 @@ python3 tests/reserved-slot.py "$WORK/desktop-reserved.img"
 ```
 
 程序核实两份 GPT，仅将第 10 分区 `backup` 标为 Linux reserved，以免 Android 将驱动槽作为便携存储挂载。两种驱动的启动程序都使用新分区表的校验值来验证首次扩容。128 MiB 驱动槽仍按原有 SHA-256 做完整校验。脚本只接受指定版本的普通镜像文件。
+
+## 生成首次开机使用 Mali 的 v0.3.3 整卡
+
+v0.3.3 沿用上述 v0.3.2 系统分区、公开基础镜像和驱动包。使用本版本的 [Windows 助手](../../gpu-selector/README.md) 对完整驱动区和 OEM 内容做校验，在本地整卡写入保留 Mali 的启动状态，并校验整卡 SHA-256。公开基础镜像继续从 Mesa 启动。
