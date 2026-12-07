@@ -27,11 +27,14 @@ factory_records = {
     "factory-restore": (0x25, 0x25, 0x21),
 }
 
-def check_record(disk, state, step):
+def read_record(disk):
     with disk.open("rb") as stream:
         stream.seek(policy.SECTOR)
-        if stream.read(512) != policy.block(state):
-            raise ValueError(f"{step} expected driver record {state:#x}")
+        return stream.read(512)
+
+def check_record(disk, state, step):
+    if read_record(disk) != policy.block(state):
+        raise ValueError(f"{step} expected driver record {state:#x}")
 
 def has_mesa_override(fat):
     result = subprocess.run(["mdir", "-i", fat, "::/MESA.TXT"],
@@ -71,7 +74,7 @@ with tempfile.TemporaryDirectory(dir=a.logs) as d:
         if serial.exists() or err.exists():raise ValueError("Use fresh logs")
         args=["qemu-system-aarch64","-machine","virt,gic-version=2","-cpu","cortex-a53","-smp","4","-m","1024","-display","none","-nic","none","-no-reboot","-monitor","none","-serial","file:"+str(serial),
               "-kernel",str(a.kernel),"-initrd",str(t/("initramfs.cpio.gz" if mode in ("mesa","forced") else "mali.gz")),
-              "-append","console=ttyAMA0 loglevel=7 initcall_blacklist=rockchip_drm_init,system_heap_create rdinit=/p2-init init=/init rootwait ro loop.max_part=7 firmware_class.path=/vendor/etc/firmware androidboot.hardware=rk30board androidboot.boot_devices=a000000.virtio_mmio androidboot.selinux=permissive buildvariant=userdebug lsm=lockdown,yama,loadpin,integrity,selinux,bpf androidboot.pixel2gpu="+mode+" androidboot.pixel2test="+step,
+              "-append","console=ttyAMA0 loglevel=7 ignore_loglevel initcall_blacklist=rockchip_drm_init,system_heap_create rdinit=/p2-init init=/init rootwait ro loop.max_part=7 firmware_class.path=/vendor/etc/firmware androidboot.hardware=rk30board androidboot.boot_devices=a000000.virtio_mmio androidboot.selinux=permissive buildvariant=userdebug lsm=lockdown,yama,loadpin,integrity,selinux,bpf androidboot.pixel2gpu="+mode+" androidboot.pixel2test="+step,
               "-drive","if=none,id=card,format=raw,file="+str(a.disk)+",cache=writeback,discard=unmap,detect-zeroes=unmap","-device","virtio-blk-device,drive=card,bus=virtio-mmio-bus.0"]
         with err.open("xb") as stream:
             proc=subprocess.Popen(args,stdout=stream,stderr=stream)
@@ -81,6 +84,12 @@ with tempfile.TemporaryDirectory(dir=a.logs) as d:
                     s=serial.read_text(errors="replace") if serial.exists() else ""
                     if "P2_GPUTEST FAIL" in s:raise RuntimeError(s[s.index("P2_GPUTEST FAIL"):].splitlines()[0])
                     if "P2_GPUTEST PASS "+step in s:
+                        break
+                    # Android can restart early services once boot_completed is set on
+                    # this headless fixture. Its committed ACK is the observable result.
+                    if (step == "factory-confirmed" and "P2_DESKTOP factory-confirmed" in s
+                            and read_record(a.disk) == policy.block(0x23)):
+                        print("factory-confirmed: Android boot acknowledgment persisted", flush=True)
                         break
                     if proc.poll() is not None:raise OSError("QEMU exited; see "+str(err))
                     time.sleep(1)

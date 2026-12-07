@@ -15,7 +15,7 @@ v0.3.3 调整 Windows 助手生成的个人镜像的启动状态。公共基础�
 
 在 Windows 离线运行发行用的 `Pixel2-Setup.exe` 生成整卡，完整校验 `misc` 启动标记和镜像散列。ARM 虚拟卡的测试步骤覆盖首次使用 Mali、收到启动完成通知后再次使用 Mali、启动中断后连续回退 Mesa，以及 `MESA.TXT` 强制恢复。[复现虚拟卡测试](../port/gpu-selector/README.md)
 
-全新刷卡后，在已授权 USB 调试的掌机上可运行 `python3 port/gpu-selector/tests/check-device-slot.py --expect kept`。它会同时检查 Android 启动完成、Mali 保留状态、只读驱动分区挂载和 SurfaceFlinger 报告的实际渲染器。掌机上已有的 Arm Mali-G31 实测和偶发冷启动黑屏记录见下方 v0.3.2 一节。
+本轮 v0.3.3 验证使用 Windows 和 ARM 虚拟卡，首次实机冷启动尚待复测。全新刷卡后，在已授权 USB 调试的掌机上可运行 `python3 port/gpu-selector/tests/check-device-slot.py --expect kept`。它会同时检查 Android 启动完成、Mali 保留状态、只读驱动分区挂载和 SurfaceFlinger 报告的实际渲染器。掌机上已有的 Arm Mali-G31 实测和偶发冷启动黑屏记录见下方 v0.3.2 一节。
 
 ## 模拟器实测
 
